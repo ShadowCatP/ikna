@@ -1,22 +1,56 @@
 import { useDeck } from '@/client/decks';
+import { useReviewCards } from '@/client/review';
 import { Screen } from '@/components/screens/Screen';
+import { ScreenError } from '@/components/screens/ScreenError';
+import { ScreenLoading } from '@/components/screens/ScreenLoading';
 import { Button } from '@/components/ui/common/Button';
 import { Modal } from '@/components/ui/common/Modal';
 import { Lucide } from '@/components/ui/icons';
+import { useAuth } from '@/hooks/useAuth';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 
 export default function ReviewScreen() {
   const { deckId } = useLocalSearchParams<{ deckId?: string }>();
+  const { user } = useAuth();
   const { deck } = useDeck(deckId ?? '');
-  const reviewTitle = deckId ? (deck?.title ?? 'Deck review') : 'All decks';
+  const {
+    cards: reviewCards,
+    isLoading: isLoadingCards,
+    isError: hasCardsError,
+    refetch: refetchCards,
+  } = useReviewCards(deckId, user?.id);
+  const currentCard = reviewCards[0];
+  const reviewTitle =
+    currentCard?.deckTitle ??
+    (deckId ? (deck?.title ?? 'Deck review') : 'All decks');
+  const progress = currentCard ? 1 / reviewCards.length : 0;
   const [isEndSessionModalVisible, setIsEndSessionModalVisible] =
     useState(false);
 
   function handleEndSession() {
     setIsEndSessionModalVisible(false);
     router.back();
+  }
+
+  if (isLoadingCards) {
+    return (
+      <Screen contentContainerClassName="grow">
+        <ScreenLoading message="Loading cards..." />
+      </Screen>
+    );
+  }
+
+  if (hasCardsError) {
+    return (
+      <Screen contentContainerClassName="grow">
+        <ScreenError
+          message="Could not load review cards."
+          onRetry={() => void refetchCards()}
+        />
+      </Screen>
+    );
   }
 
   return (
@@ -40,22 +74,29 @@ export default function ReviewScreen() {
               >
                 {reviewTitle}
               </Text>
-              <Text className="text-muted mt-1 text-sm">7 / 12</Text>
+              <Text className="text-muted mt-1 text-sm">
+                {`${currentCard ? 1 : 0} / ${reviewCards.length}`}
+              </Text>
             </View>
           </View>
 
           <View className="bg-primary-soft mx-12 h-1.5 overflow-hidden rounded-full">
-            <View className="bg-primary h-full w-[58%] rounded-full" />
+            <View
+              className="bg-primary h-full rounded-full"
+              style={{ width: `${progress * 100}%` }}
+            />
           </View>
         </View>
 
         <View className="flex-1 justify-center py-7">
           <View className="bg-surface min-h-80 flex-1 items-center justify-center rounded-3xl px-6 py-8">
             <Text className="text-foreground text-center text-4xl font-bold">
-              el perro
+              {currentCard?.frontContent ?? 'No cards due right now'}
             </Text>
             <Text className="text-muted absolute bottom-7 text-center text-base">
-              Tap or swipe to show answer
+              {currentCard
+                ? 'Tap or swipe to show answer'
+                : "You're all caught up."}
             </Text>
           </View>
         </View>
@@ -63,6 +104,7 @@ export default function ReviewScreen() {
         <Button
           variant="accent"
           accessibilityLabel="Show answer"
+          disabled={!currentCard}
           className="min-h-[68px] rounded-2xl"
         >
           <Text className="text-on-accent-container text-base font-semibold">
