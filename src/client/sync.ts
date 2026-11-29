@@ -29,11 +29,7 @@ export async function syncAll(userId?: string) {
   try {
     await new Promise((resolve) => setTimeout(resolve, 5600));
 
-    const observables = [
-      decks$(),
-      reviewCards$(userId),
-      ...getLocalDeckCards$(),
-    ];
+    const observables = [decks$(), reviewCards$(), ...getLocalDeckCards$()];
 
     await Promise.all(observables.map((obs$) => syncState(obs$).sync()));
 
@@ -53,7 +49,7 @@ export function useGlobalSyncStatus(userId?: string) {
   const status = useValue(() => {
     const observables = [
       decks$(),
-      ...(userId ? [reviewCards$(userId)] : []),
+      ...(userId ? [reviewCards$()] : []),
       ...getLocalDeckCards$(),
     ];
 

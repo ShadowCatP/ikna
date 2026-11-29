@@ -7,13 +7,15 @@ export type Card = {
   updatedAt: string;
 };
 
+export type CardReviewState = {
+  interval: number;
+  repetition: number;
+  easeFactor: number;
+  dueDate: string;
+  lastReviewedAt: string | null;
+};
+
 export type ReviewCard = Card & {
   deckTitle: string;
-  reviewState: {
-    interval: number;
-    repetition: number;
-    easeFactor: number;
-    dueDate: string;
-    lastReviewedAt: string | null;
-  } | null;
+  reviewState: CardReviewState | null;
 };

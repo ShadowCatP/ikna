@@ -152,3 +152,12 @@ export function adjustDeckCardCounts(deckId: string, delta: number): void {
     dueCardCount: Math.max(0, deck.dueCardCount + delta),
   });
 }
+
+export function adjustDeckDueCardCount(deckId: string, delta: number): void {
+  const deck$ = decks$()[deckId];
+  const deck = deck$.peek();
+
+  if (!deck) return;
+
+  deck$.dueCardCount.set(Math.max(0, deck.dueCardCount + delta));
+}

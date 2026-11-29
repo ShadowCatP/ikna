@@ -1,7 +1,12 @@
-import { calculateSm2Review, ReviewQuality, type Sm2State } from './sm2';
+import {
+  calculateSm2Review,
+  DEFAULT_SM2_STATE,
+  ReviewQuality,
+  type Sm2State,
+} from './sm2';
 
 function createState(overrides: Partial<Sm2State> = {}): Sm2State {
-  return { interval: 0, repetition: 0, easeFactor: 2.5, ...overrides };
+  return { ...DEFAULT_SM2_STATE, ...overrides };
 }
 
 function reviewDate(): Date {

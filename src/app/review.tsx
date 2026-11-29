@@ -3,31 +3,32 @@ import { useReviewCards } from '@/client/review';
 import { Screen } from '@/components/screens/Screen';
 import { ScreenError } from '@/components/screens/ScreenError';
 import { ScreenLoading } from '@/components/screens/ScreenLoading';
+import { ReviewFlashCard } from '@/components/ui/cards/ReviewFlashCard';
 import { Button } from '@/components/ui/common/Button';
 import { Modal } from '@/components/ui/common/Modal';
 import { Lucide } from '@/components/ui/icons';
-import { useAuth } from '@/hooks/useAuth';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 
 export default function ReviewScreen() {
   const { deckId } = useLocalSearchParams<{ deckId?: string }>();
-  const { user } = useAuth();
   const { deck } = useDeck(deckId ?? '');
   const {
     cards: reviewCards,
     isLoading: isLoadingCards,
     isError: hasCardsError,
     refetch: refetchCards,
-  } = useReviewCards(deckId, user?.id);
+  } = useReviewCards(deckId);
   const currentCard = reviewCards[0];
   const reviewTitle =
     currentCard?.deckTitle ??
     (deckId ? (deck?.title ?? 'Deck review') : 'All decks');
   const progress = currentCard ? 1 / reviewCards.length : 0;
+  const [revealedCardId, setRevealedCardId] = useState<string>();
   const [isEndSessionModalVisible, setIsEndSessionModalVisible] =
     useState(false);
+  const isRevealed = currentCard?.id === revealedCardId;
 
   function handleEndSession() {
     setIsEndSessionModalVisible(false);
@@ -89,26 +90,39 @@ export default function ReviewScreen() {
         </View>
 
         <View className="flex-1 justify-center py-7">
-          <View className="bg-surface min-h-80 flex-1 items-center justify-center rounded-3xl px-6 py-8">
-            <Text className="text-foreground text-center text-4xl font-bold">
-              {currentCard?.frontContent ?? 'No cards due right now'}
-            </Text>
-            <Text className="text-muted absolute bottom-7 text-center text-base">
-              {currentCard
-                ? 'Tap or swipe to show answer'
-                : "You're all caught up."}
-            </Text>
-          </View>
+          {currentCard ? (
+            <ReviewFlashCard
+              card={currentCard}
+              isRevealed={isRevealed}
+              onFlip={() =>
+                setRevealedCardId((revealedId) =>
+                  revealedId === currentCard.id ? undefined : currentCard.id
+                )
+              }
+            />
+          ) : (
+            <View className="bg-surface min-h-80 flex-1 items-center justify-center rounded-3xl px-6 py-8">
+              <Text className="text-foreground text-center text-4xl font-bold">
+                No cards due right now
+              </Text>
+              <Text className="text-muted absolute bottom-7 text-center text-base">
+                You're all caught up.
+              </Text>
+            </View>
+          )}
         </View>
 
         <Button
           variant="accent"
-          accessibilityLabel="Show answer"
-          disabled={!currentCard}
+          accessibilityLabel={isRevealed ? 'Answer shown' : 'Show answer'}
+          disabled={!currentCard || isRevealed}
+          onPress={() => {
+            if (currentCard) setRevealedCardId(currentCard.id);
+          }}
           className="min-h-[68px] rounded-2xl"
         >
           <Text className="text-on-accent-container text-base font-semibold">
-            Show answer
+            {isRevealed ? 'Answer shown' : 'Show answer'}
           </Text>
         </Button>
       </View>

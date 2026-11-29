@@ -35,6 +35,12 @@ export type Sm2State = {
   easeFactor: number;
 };
 
+export const DEFAULT_SM2_STATE = Object.freeze({
+  interval: 0,
+  repetition: 0,
+  easeFactor: 2.5,
+} satisfies Sm2State);
+
 export type Sm2Review = Sm2State & {
   quality: ReviewQuality;
   dueDate: Date;
