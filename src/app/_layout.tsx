@@ -90,6 +90,7 @@ export default function RootLayout() {
               <Stack.Screen name="card/[id]/edit" />
               <Stack.Screen name="deck/[id]" />
               <Stack.Screen name="deck/[id]/edit" />
+              <Stack.Screen name="review" />
             </Stack.Protected>
           </Stack>
           <UndoSnackbarProvider />

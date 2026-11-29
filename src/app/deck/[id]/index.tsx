@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/common/Button';
 import { Lucide } from '@/components/ui/icons';
 import { formatCardCount } from '@/utils/plural';
 import { router, useLocalSearchParams } from 'expo-router';
-import { Alert, Pressable, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 export default function DeckScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -34,7 +34,7 @@ export default function DeckScreen() {
   }
 
   function handleStartReview() {
-    Alert.alert('Start review', 'To be implemented', [{ text: 'OK' }]);
+    router.push({ pathname: '/review', params: { deckId: id } });
   }
 
   if (isPending) {
