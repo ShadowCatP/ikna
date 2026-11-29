@@ -24,6 +24,43 @@ export function formatReviewInterval(minutes: number): string {
   return parts.join(' ');
 }
 
+export function formatNextReviewDate(isoString: string, now: number): string {
+  const dueDate = new Date(isoString);
+  const minutesUntil = Math.ceil((dueDate.getTime() - now) / 60_000);
+
+  if (minutesUntil <= 0) return 'today';
+  if (minutesUntil <= 60) return `in ${Math.max(1, minutesUntil)} min`;
+
+  const today = new Date(now);
+  today.setHours(0, 0, 0, 0);
+  const dueDay = new Date(dueDate);
+  dueDay.setHours(0, 0, 0, 0);
+
+  if (dueDay.getTime() === today.getTime()) return 'later today';
+
+  const tomorrow = new Date(today);
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  if (dueDay.getTime() === tomorrow.getTime()) return 'tomorrow';
+
+  return dueDate.toLocaleDateString(undefined, {
+    weekday: 'long',
+    month: 'short',
+    day: 'numeric',
+  });
+}
+
+export function formatElapsedTime(durationMs: number): string {
+  const totalSeconds = Math.floor(Math.max(0, durationMs) / 1000);
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+  const twoDigits = (value: number) => String(value).padStart(2, '0');
+
+  return hours > 0
+    ? `${hours}:${twoDigits(minutes)}:${twoDigits(seconds)}`
+    : `${minutes}:${twoDigits(seconds)}`;
+}
+
 export function formatRelativeTime(isoString: string | null): string {
   if (!isoString) return 'Never';
   const diffSec = Math.max(

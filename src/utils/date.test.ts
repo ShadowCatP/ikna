@@ -1,4 +1,10 @@
-import { addMinutes, formatReviewInterval, isDue } from './date';
+import {
+  addMinutes,
+  formatElapsedTime,
+  formatNextReviewDate,
+  formatReviewInterval,
+  isDue,
+} from './date';
 
 describe('addMinutes', () => {
   it('adds elapsed minutes without mutating input date', () => {
@@ -34,5 +40,31 @@ describe('formatReviewInterval', () => {
     [5760, '4 days'],
   ])('formats %i minutes as %s', (minutes, expected) => {
     expect(formatReviewInterval(minutes)).toBe(expected);
+  });
+});
+
+describe('formatNextReviewDate', () => {
+  const now = new Date(2026, 10, 29, 12).getTime();
+
+  it('formats next-day reviews as tomorrow', () => {
+    expect(
+      formatNextReviewDate(new Date(2026, 10, 30, 12).toISOString(), now)
+    ).toBe('tomorrow');
+  });
+
+  it('formats short intervals in minutes', () => {
+    expect(
+      formatNextReviewDate(new Date(now + 5 * 60_000).toISOString(), now)
+    ).toBe('in 5 min');
+  });
+});
+
+describe('formatElapsedTime', () => {
+  test.each([
+    [0, '0:00'],
+    [10 * 60_000 + 48_000, '10:48'],
+    [60 * 60_000 + 5_000, '1:00:05'],
+  ])('formats %i milliseconds as %s', (durationMs, expected) => {
+    expect(formatElapsedTime(durationMs)).toBe(expected);
   });
 });

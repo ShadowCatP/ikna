@@ -89,6 +89,18 @@ export function useReviewCards(deckId?: string) {
       if (secondOrder === undefined) return 1;
       return firstOrder - secondOrder;
     });
+  const nextReviewAt = allCards
+    .filter(
+      (card) =>
+        (!deckId || card.deckId === deckId) &&
+        card.reviewState &&
+        Date.parse(card.reviewState.dueDate) > sessionStartedAt
+    )
+    .sort(
+      (first, second) =>
+        Date.parse(first.reviewState!.dueDate) -
+        Date.parse(second.reviewState!.dueDate)
+    )[0]?.reviewState?.dueDate;
   const hasCachedCards = allCards.some(
     (card) => !deckId || card.deckId === deckId
   );
@@ -107,6 +119,7 @@ export function useReviewCards(deckId?: string) {
     isLoading,
     isError,
     error: cardsSync.error,
+    nextReviewAt: nextReviewAt ?? null,
     markReviewed: (cardId: string) => {
       setReviewedCardIds((reviewedIds) => [
         ...reviewedIds.filter((reviewedId) => reviewedId !== cardId),

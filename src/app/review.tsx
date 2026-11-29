@@ -1,5 +1,6 @@
 import { useDeck } from '@/client/decks';
 import { submitCardReview, useReviewCards } from '@/client/review';
+import { ReviewSessionComplete } from '@/components/screens/ReviewSessionComplete';
 import { Screen } from '@/components/screens/Screen';
 import { ScreenError } from '@/components/screens/ScreenError';
 import { ScreenLoading } from '@/components/screens/ScreenLoading';
@@ -22,12 +23,18 @@ export default function ReviewScreen() {
     isError: hasCardsError,
     refetch: refetchCards,
     markReviewed,
+    nextReviewAt,
   } = useReviewCards(deckId);
   const currentCard = reviewCards[0];
   const reviewTitle =
     currentCard?.deckTitle ??
     (deckId ? (deck?.title ?? 'Deck review') : 'All decks');
   const progress = currentCard ? 1 / reviewCards.length : 0;
+  const [sessionStartedAt] = useState(Date.now);
+  const [sessionCompletedAt, setSessionCompletedAt] = useState<number | null>(
+    null
+  );
+  const [reviewedCardCount, setReviewedCardCount] = useState(0);
   const [revealedCardId, setRevealedCardId] = useState<string>();
   const [isSubmittingReview, setIsSubmittingReview] = useState(false);
   const [isEndSessionModalVisible, setIsEndSessionModalVisible] =
@@ -46,6 +53,8 @@ export default function ReviewScreen() {
     try {
       await submitCardReview({ cardId: currentCard.id, rating });
       markReviewed(currentCard.id);
+      setReviewedCardCount((count) => count + 1);
+      if (reviewCards.length === 1) setSessionCompletedAt(Date.now());
       setRevealedCardId(undefined);
     } catch (error) {
       Alert.alert(
@@ -73,6 +82,18 @@ export default function ReviewScreen() {
           onRetry={() => void refetchCards()}
         />
       </Screen>
+    );
+  }
+
+  if (!currentCard && reviewedCardCount > 0 && sessionCompletedAt !== null) {
+    return (
+      <ReviewSessionComplete
+        reviewedCardCount={reviewedCardCount}
+        durationMs={sessionCompletedAt - sessionStartedAt}
+        nextReviewAt={nextReviewAt}
+        completedAt={sessionCompletedAt}
+        onBackToHome={() => router.replace('/home')}
+      />
     );
   }
 
