@@ -2,13 +2,12 @@ import { apiFetch } from '@/client/api';
 import { adjustDeckDueCardCount } from '@/client/decks';
 import { isOnline$ } from '@/lib/network';
 import type { CardReviewState, ReviewCard } from '@/types/card';
+import { isDue } from '@/utils/date';
 import type { ReviewQuality } from '@/utils/sm2';
 import { observable, Observable, syncState } from '@legendapp/state';
 import { useValue } from '@legendapp/state/react';
 import { syncedCrud } from '@legendapp/state/sync-plugins/crud';
-import { useEffect, useState } from 'react';
-
-const REVIEW_QUEUE_REFRESH_MS = 60_000;
+import { useState } from 'react';
 
 type ReviewCardsMap = Record<string, ReviewCard>;
 type ReviewSubmission = {
@@ -56,9 +55,7 @@ export async function submitCardReview({
   const card = card$.peek();
 
   if (card) {
-    const wasDue =
-      !card.reviewState ||
-      new Date(card.reviewState.dueDate).getTime() <= Date.now();
+    const wasDue = !card.reviewState || isDue(card.reviewState.dueDate);
 
     card$.reviewState.set(review.reviewState);
     if (wasDue) adjustDeckDueCardCount(card.deckId, -1);
@@ -72,21 +69,26 @@ export function useReviewCards(deckId?: string) {
   const allCards = useValue(() => Object.values(cards$.get()));
   const cardsSync = useValue(() => syncState(cards$).get());
   const isOnline = useValue(() => isOnline$.get());
-  const [now, setNow] = useState(Date.now);
+  const [sessionStartedAt] = useState(Date.now);
+  const [reviewedCardIds, setReviewedCardIds] = useState<string[]>([]);
 
-  useEffect(() => {
-    const intervalId = setInterval(
-      () => setNow(Date.now()),
-      REVIEW_QUEUE_REFRESH_MS
-    );
-    return () => clearInterval(intervalId);
-  }, []);
-
-  const cards = allCards.filter(
-    (card) =>
-      (!deckId || card.deckId === deckId) &&
-      (!card.reviewState || new Date(card.reviewState.dueDate).getTime() <= now)
+  const reviewOrder = new Map(
+    reviewedCardIds.map((cardId, index) => [cardId, index])
   );
+  const cards = allCards
+    .filter(
+      (card) =>
+        (!deckId || card.deckId === deckId) &&
+        (!card.reviewState || isDue(card.reviewState.dueDate, sessionStartedAt))
+    )
+    .sort((first, second) => {
+      const firstOrder = reviewOrder.get(first.id);
+      const secondOrder = reviewOrder.get(second.id);
+
+      if (firstOrder === undefined) return secondOrder === undefined ? 0 : -1;
+      if (secondOrder === undefined) return 1;
+      return firstOrder - secondOrder;
+    });
   const hasCachedCards = allCards.some(
     (card) => !deckId || card.deckId === deckId
   );
@@ -105,6 +107,12 @@ export function useReviewCards(deckId?: string) {
     isLoading,
     isError,
     error: cardsSync.error,
+    markReviewed: (cardId: string) => {
+      setReviewedCardIds((reviewedIds) => [
+        ...reviewedIds.filter((reviewedId) => reviewedId !== cardId),
+        cardId,
+      ]);
+    },
     refetch: () => {
       void syncState(cards$).sync();
     },

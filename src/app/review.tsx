@@ -1,5 +1,5 @@
 import { useDeck } from '@/client/decks';
-import { useReviewCards } from '@/client/review';
+import { submitCardReview, useReviewCards } from '@/client/review';
 import { Screen } from '@/components/screens/Screen';
 import { ScreenError } from '@/components/screens/ScreenError';
 import { ScreenLoading } from '@/components/screens/ScreenLoading';
@@ -7,9 +7,11 @@ import { ReviewFlashCard } from '@/components/ui/cards/ReviewFlashCard';
 import { Button } from '@/components/ui/common/Button';
 import { Modal } from '@/components/ui/common/Modal';
 import { Lucide } from '@/components/ui/icons';
+import type { ReviewQuality } from '@/utils/sm2';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { Alert, Text, View } from 'react-native';
+import { ReviewRatingBar } from '../components/ui/cards/ReviewRatingBar';
 
 export default function ReviewScreen() {
   const { deckId } = useLocalSearchParams<{ deckId?: string }>();
@@ -19,6 +21,7 @@ export default function ReviewScreen() {
     isLoading: isLoadingCards,
     isError: hasCardsError,
     refetch: refetchCards,
+    markReviewed,
   } = useReviewCards(deckId);
   const currentCard = reviewCards[0];
   const reviewTitle =
@@ -26,6 +29,7 @@ export default function ReviewScreen() {
     (deckId ? (deck?.title ?? 'Deck review') : 'All decks');
   const progress = currentCard ? 1 / reviewCards.length : 0;
   const [revealedCardId, setRevealedCardId] = useState<string>();
+  const [isSubmittingReview, setIsSubmittingReview] = useState(false);
   const [isEndSessionModalVisible, setIsEndSessionModalVisible] =
     useState(false);
   const isRevealed = currentCard?.id === revealedCardId;
@@ -33,6 +37,24 @@ export default function ReviewScreen() {
   function handleEndSession() {
     setIsEndSessionModalVisible(false);
     router.back();
+  }
+
+  async function handleRateCard(rating: ReviewQuality) {
+    if (!currentCard || isSubmittingReview) return;
+
+    setIsSubmittingReview(true);
+    try {
+      await submitCardReview({ cardId: currentCard.id, rating });
+      markReviewed(currentCard.id);
+      setRevealedCardId(undefined);
+    } catch (error) {
+      Alert.alert(
+        'Could not save review',
+        error instanceof Error ? error.message : 'Please try again.'
+      );
+    } finally {
+      setIsSubmittingReview(false);
+    }
   }
 
   if (isLoadingCards) {
@@ -112,19 +134,27 @@ export default function ReviewScreen() {
           )}
         </View>
 
-        <Button
-          variant="accent"
-          accessibilityLabel={isRevealed ? 'Answer shown' : 'Show answer'}
-          disabled={!currentCard || isRevealed}
-          onPress={() => {
-            if (currentCard) setRevealedCardId(currentCard.id);
-          }}
-          className="min-h-[68px] rounded-2xl"
-        >
-          <Text className="text-on-accent-container text-base font-semibold">
-            {isRevealed ? 'Answer shown' : 'Show answer'}
-          </Text>
-        </Button>
+        {currentCard && isRevealed ? (
+          <ReviewRatingBar
+            card={currentCard}
+            disabled={isSubmittingReview}
+            onRate={(rating) => void handleRateCard(rating)}
+          />
+        ) : (
+          <Button
+            variant="accent"
+            accessibilityLabel="Show answer"
+            disabled={!currentCard}
+            onPress={() => {
+              if (currentCard) setRevealedCardId(currentCard.id);
+            }}
+            className="rounded-2xl"
+          >
+            <Text className="text-on-accent-container font-semibold">
+              Show answer
+            </Text>
+          </Button>
+        )}
       </View>
 
       <Modal

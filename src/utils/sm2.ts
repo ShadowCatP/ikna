@@ -1,11 +1,13 @@
+import { addMinutes } from '@/utils/date';
+
 const MIN_EASE_FACTOR = 1.3;
 const MAX_SM2_QUALITY = 5;
 const MIN_SUCCESS_SM2_QUALITY = 3;
 const INITIAL_REPETITION = 0;
 const REPETITION_INCREMENT = 1;
-const MIN_INTERVAL_DAYS = 1;
-const FIRST_REVIEW_INTERVAL_DAYS = 1;
-const SECOND_REVIEW_INTERVAL_DAYS = 6;
+const MINUTES_PER_DAY = 24 * 60;
+const MIN_INTERVAL_MINUTES = 1;
+const SECOND_REVIEW_INTERVAL_MINUTES = MINUTES_PER_DAY;
 const EASE_FACTOR_INCREMENT = 0.1;
 const EASE_FACTOR_PENALTY_BASE = 0.08;
 const EASE_FACTOR_PENALTY_STEP = 0.02;
@@ -21,6 +23,13 @@ export enum ReviewQuality {
   Good = 3,
   Easy = 4,
 }
+
+const FIRST_REVIEW_INTERVAL_MINUTES: Record<ReviewQuality, number> = {
+  [ReviewQuality.Again]: 1,
+  [ReviewQuality.Hard]: 6,
+  [ReviewQuality.Good]: 10,
+  [ReviewQuality.Easy]: 4 * MINUTES_PER_DAY,
+};
 
 const SM2_QUALITY_BY_RATING: Record<ReviewQuality, number> = {
   [ReviewQuality.Again]: 0,
@@ -67,28 +76,23 @@ function calculateNextRepetition(repetition: number, quality: number): number {
 function calculateNextInterval(
   state: Sm2State,
   quality: number,
+  rating: ReviewQuality,
   repetition: number
 ): number {
   if (quality < MIN_SUCCESS_SM2_QUALITY) {
-    return MIN_INTERVAL_DAYS;
+    return FIRST_REVIEW_INTERVAL_MINUTES[rating];
   }
   if (repetition === ReviewRepetition.First) {
-    return FIRST_REVIEW_INTERVAL_DAYS;
+    return FIRST_REVIEW_INTERVAL_MINUTES[rating];
   }
   if (repetition === ReviewRepetition.Second) {
-    return SECOND_REVIEW_INTERVAL_DAYS;
+    return SECOND_REVIEW_INTERVAL_MINUTES;
   }
 
   return Math.max(
-    MIN_INTERVAL_DAYS,
+    MIN_INTERVAL_MINUTES,
     Math.round(state.interval * state.easeFactor)
   );
-}
-
-function calculateDueDate(reviewedAt: Date, interval: number): Date {
-  const dueDate = new Date(reviewedAt);
-  dueDate.setDate(dueDate.getDate() + interval);
-  return dueDate;
 }
 
 export function calculateSm2Review(
@@ -99,14 +103,19 @@ export function calculateSm2Review(
   const sm2Quality = SM2_QUALITY_BY_RATING[quality];
   const nextEaseFactor = calculateNextEaseFactor(state.easeFactor, sm2Quality);
   const nextRepetition = calculateNextRepetition(state.repetition, sm2Quality);
-  const nextInterval = calculateNextInterval(state, sm2Quality, nextRepetition);
+  const nextInterval = calculateNextInterval(
+    state,
+    sm2Quality,
+    quality,
+    nextRepetition
+  );
 
   return {
     interval: nextInterval,
     repetition: nextRepetition,
     easeFactor: nextEaseFactor,
     quality,
-    dueDate: calculateDueDate(reviewedAt, nextInterval),
+    dueDate: addMinutes(reviewedAt, nextInterval),
     lastReviewedAt: new Date(reviewedAt),
   };
 }

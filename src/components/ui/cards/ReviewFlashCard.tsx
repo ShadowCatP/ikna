@@ -98,15 +98,19 @@ export function ReviewFlashCard({
             <Animated.View
               pointerEvents="none"
               style={backStyle}
-              className="bg-primary-soft absolute inset-0 items-center justify-center px-6 py-8"
+              className="bg-primary-soft absolute inset-0 items-center px-6 py-8"
             >
-              <Text className="text-muted text-center text-base">
-                {card.frontContent}
-              </Text>
-              <View className="bg-border my-5 h-px" />
-              <Text className="text-foreground text-center text-4xl font-bold">
-                {card.backContent}
-              </Text>
+              <View className="absolute inset-x-6 top-0 h-1/2 justify-end">
+                <Text className="text-muted text-center text-base">
+                  {card.frontContent}
+                </Text>
+                <View className="bg-border my-4 h-px" />
+              </View>
+              <View className="absolute inset-0 items-center justify-center px-6">
+                <Text className="text-foreground text-center text-4xl font-bold">
+                  {card.backContent}
+                </Text>
+              </View>
               <Text className="text-muted absolute bottom-7 text-center text-base">
                 Tap or swipe to show question
               </Text>
