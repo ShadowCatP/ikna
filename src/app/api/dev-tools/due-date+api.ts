@@ -8,7 +8,7 @@ import { prisma } from '@/server/prisma';
 import { z } from 'zod';
 
 const updateDueDateSchema = z.object({
-  minutes: z.number().int().min(1).max(1440),
+  minutes: z.number().int().min(0).max(1440),
 });
 
 export async function POST(request: Request) {

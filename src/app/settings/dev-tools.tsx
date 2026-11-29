@@ -15,7 +15,10 @@ export default function DevToolsScreen() {
   const { refetch: refreshDecks } = useDecks();
   const minuteCount = Number(minutes);
   const isValidDuration =
-    Number.isInteger(minuteCount) && minuteCount >= 1 && minuteCount <= 1440;
+    minutes.trim() !== '' &&
+    Number.isInteger(minuteCount) &&
+    minuteCount >= 0 &&
+    minuteCount <= 1440;
 
   function handleSetDueDate() {
     if (!isValidDuration || dueDateMutation.isPending) return;
@@ -39,7 +42,7 @@ export default function DevToolsScreen() {
             dueDateMutation.reset();
           }}
           maxLength={4}
-          min={1}
+          min={0}
           max={1440}
           accessibilityLabel="Minutes until cards are due"
         />
