@@ -12,7 +12,7 @@ import { formatDeckCount } from '@/utils/plural';
 import type { UserMetadata } from '@/utils/supabase';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, RefreshControl, Text, View } from 'react-native';
+import { RefreshControl, Text, View } from 'react-native';
 
 export default function HomeScreen() {
   const { user } = useAuth();
@@ -33,11 +33,11 @@ export default function HomeScreen() {
     : decks;
 
   function handleStartReview() {
-    Alert.alert('Start review', 'To be implemented', [{ text: 'OK' }]);
+    router.push('/review');
   }
 
-  function handleDeckReview(title: string) {
-    Alert.alert(`Review ${title}`, 'To be implemented', [{ text: 'OK' }]);
+  function handleDeckReview(deckId: string) {
+    router.push({ pathname: '/review', params: { deckId } });
   }
 
   function handleCreateDeck() {
@@ -131,7 +131,7 @@ export default function HomeScreen() {
                         params: { id: deck.id },
                       })
                     }
-                    onReview={() => handleDeckReview(deck.title)}
+                    onReview={() => handleDeckReview(deck.id)}
                   />
                 ))}
               </View>

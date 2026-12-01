@@ -3,6 +3,7 @@ import { useValue } from '@legendapp/state/react';
 import { synced } from '@legendapp/state/sync';
 import { getLocalDeckCards$ } from './cards';
 import { decks$ } from './decks';
+import { reviewCards$ } from './review';
 
 type SyncMeta = { lastSyncedAt: string | null };
 
@@ -28,7 +29,7 @@ export async function syncAll(userId?: string) {
   try {
     await new Promise((resolve) => setTimeout(resolve, 5600));
 
-    const observables = [decks$(), ...getLocalDeckCards$()];
+    const observables = [decks$(), reviewCards$(), ...getLocalDeckCards$()];
 
     await Promise.all(observables.map((obs$) => syncState(obs$).sync()));
 
@@ -41,12 +42,16 @@ export async function syncAll(userId?: string) {
   }
 }
 
-export function useGlobalSyncStatus() {
+export function useGlobalSyncStatus(userId?: string) {
   const lastSyncedAt = useValue(() => syncMeta$.lastSyncedAt.get());
   const isSyncing = useValue(() => isSyncing$.get());
 
   const status = useValue(() => {
-    const observables = [decks$(), ...getLocalDeckCards$()];
+    const observables = [
+      decks$(),
+      ...(userId ? [reviewCards$()] : []),
+      ...getLocalDeckCards$(),
+    ];
 
     let hasError = false;
     let hasUnsyncedChanges = false;

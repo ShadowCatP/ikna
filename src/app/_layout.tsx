@@ -1,3 +1,4 @@
+import { syncAll } from '@/client/sync';
 import { Screen } from '@/components/screens/Screen';
 import { ScreenError } from '@/components/screens/ScreenError';
 import { ScreenLoading } from '@/components/screens/ScreenLoading';
@@ -8,7 +9,9 @@ import {
   darkNavigationTheme,
   lightNavigationTheme,
 } from '@/lib/navigation/navigationTheme';
+import { isOnline$ } from '@/lib/network';
 import { useThemeStore } from '@/lib/themeStore';
+import { useValue } from '@legendapp/state/react';
 import { QueryClientProvider } from '@tanstack/react-query';
 import {
   SplashScreen,
@@ -23,6 +26,8 @@ import { Appearance, Platform, useColorScheme } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import '../global.css';
 import { queryClient } from '../lib/queryClient';
+
+const AUTOMATIC_SYNC_INTERVAL_MS = 5 * 60 * 1000;
 
 SplashScreen.preventAutoHideAsync();
 
@@ -44,6 +49,7 @@ export function SuspenseFallback() {
 
 export default function RootLayout() {
   const { session, isReady } = useAuth();
+  const isOnline = useValue(() => isOnline$.get());
   const themeMode = useThemeStore((state) => state.mode);
   const isDark = useColorScheme() === 'dark';
   const navigationTheme = isDark ? darkNavigationTheme : lightNavigationTheme;
@@ -62,6 +68,17 @@ export default function RootLayout() {
   useEffect(() => {
     SystemUI.setBackgroundColorAsync(navigationTheme.colors.background);
   }, [navigationTheme]);
+
+  useEffect(() => {
+    const userId = session?.user.id;
+    if (!userId || !isOnline) return;
+
+    const timer = setInterval(() => {
+      void syncAll(userId).catch(() => undefined);
+    }, AUTOMATIC_SYNC_INTERVAL_MS);
+
+    return () => clearInterval(timer);
+  }, [session?.user.id, isOnline]);
 
   if (!isReady) return null;
 
@@ -90,6 +107,7 @@ export default function RootLayout() {
               <Stack.Screen name="card/[id]/edit" />
               <Stack.Screen name="deck/[id]" />
               <Stack.Screen name="deck/[id]/edit" />
+              <Stack.Screen name="review" />
             </Stack.Protected>
           </Stack>
           <UndoSnackbarProvider />

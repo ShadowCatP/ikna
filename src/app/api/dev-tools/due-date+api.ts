@@ -5,6 +5,7 @@ import {
 } from '@/server/api';
 import { getAuthenticatedUser } from '@/server/auth';
 import { prisma } from '@/server/prisma';
+import { addMinutes } from '@/utils/date';
 import { z } from 'zod';
 
 const updateDueDateSchema = z.object({
@@ -37,7 +38,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const dueDate = new Date(Date.now() + result.data.minutes * 60_000);
+    const dueDate = addMinutes(new Date(), result.data.minutes);
 
     const updatedCount = await prisma.$transaction(async (transaction) => {
       const cards = await transaction.card.findMany({

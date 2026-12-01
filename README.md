@@ -85,7 +85,7 @@ CI runs Jest, `typecheck`, `format:check`, and `lint` on pull requests targeting
 
 ## SM2 unit tests
 
-Tests: `src/utils/__tests__/sm2.test.ts`, using Jest and the `jest-expo` preset.
+Tests: `src/utils/sm2.test.ts`, using Jest and the `jest-expo` preset.
 
 ```bash
 npm test
@@ -96,15 +96,17 @@ npm run test:coverage
 Coverage is limited to `src/utils/sm2.ts`; there is no mandatory percentage
 threshold. The HTML report is `coverage/lcov-report/index.html` (ignored by Git).
 CI runs the tests and fails if no tests are found. Date expectations use local
-calendar dates without overriding the environment's timezone. The suite can also
-be checked under `TZ=UTC` and `TZ=Europe/Warsaw`.
+date constructors without overriding the environment's timezone. The suite can
+also be checked under `TZ=UTC` and `TZ=Europe/Warsaw`.
+Intervals are stored in minutes. Initial grades schedule Again in 1 minute,
+Hard in 6 minutes, Good in 10 minutes, and Easy in 4 days. The second
+successful review is scheduled after 1 day.
 
-The suite covers successful reviews, failures and recovery, all grades `0`–`5`,
-quality normalization, ease-factor and interval boundaries, dates, and input
-independence. Expectations follow the existing implementation. In particular,
-intervals use `Math.round`: `6 * 1.4 = 8.4` becomes `8`, while the
+The suite covers all four ratings, failures and recovery, ease-factor and
+interval boundaries, dates, and input independence. Intervals use `Math.round`:
+`6 * 1.4 = 8.4` becomes `8` minutes, while the
 [original SM-2 description](https://super-memory.com/english/ol/sm2.htm) specifies
-rounding up to `9`. This pre-existing difference is documented, not changed here.
+rounding up to `9`.
 
 Missing state, `NaN`, and invalid dates have no runtime rejection contract.
 `ReviewLog.rating` uses `1`–`4`, so integration must define its mapping to SM2

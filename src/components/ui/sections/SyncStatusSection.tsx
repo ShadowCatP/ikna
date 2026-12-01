@@ -22,7 +22,7 @@ const SPIN_DURATION_MS = 500;
 export function SyncStatusSection({ userId }: { userId?: string }) {
   const [, setTick] = useState(0);
   const isOnline = useValue(() => isOnline$.get());
-  const { lastSyncedAt, hasError, isSyncing } = useGlobalSyncStatus();
+  const { lastSyncedAt, hasError, isSyncing } = useGlobalSyncStatus(userId);
   const rotation = useSharedValue(0);
 
   const animatedIconStyle = useAnimatedStyle(() => ({
