@@ -3,11 +3,11 @@ import { submitCardReview, useReviewCards } from '@/client/review';
 import { ReviewSessionComplete } from '@/components/screens/ReviewSessionComplete';
 import { Screen } from '@/components/screens/Screen';
 import { ScreenError } from '@/components/screens/ScreenError';
+import { ScreenHeader } from '@/components/screens/ScreenHeader';
 import { ScreenLoading } from '@/components/screens/ScreenLoading';
 import { ReviewFlashCard } from '@/components/ui/cards/ReviewFlashCard';
 import { Button } from '@/components/ui/common/Button';
 import { Modal } from '@/components/ui/common/Modal';
-import { Lucide } from '@/components/ui/icons';
 import type { ReviewQuality } from '@/utils/sm2';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
@@ -100,18 +100,12 @@ export default function ReviewScreen() {
   return (
     <Screen contentContainerClassName="flex-1 px-5">
       <View className="flex-1 justify-between gap-6">
-        <View className="gap-6">
-          <View className="relative min-h-13 flex-row items-center">
-            <Button
-              variant="ghost"
-              size="icon"
-              accessibilityLabel="End review session"
-              onPress={() => setIsEndSessionModalVisible(true)}
-              className="border-primary size-13 items-center justify-center rounded-full border"
-            >
-              <Lucide name="x" size={24} className="text-foreground" />
-            </Button>
-            <View className="absolute inset-x-14 items-center">
+        <View>
+          <ScreenHeader
+            onBack={() => setIsEndSessionModalVisible(true)}
+            className="relative"
+          >
+            <View className="absolute inset-0 flex-1 items-center">
               <Text
                 className="text-foreground text-center text-xl font-semibold"
                 numberOfLines={1}
@@ -122,7 +116,7 @@ export default function ReviewScreen() {
                 {`${currentCard ? 1 : 0} / ${reviewCards.length}`}
               </Text>
             </View>
-          </View>
+          </ScreenHeader>
 
           <View className="bg-primary-soft mx-12 h-1.5 overflow-hidden rounded-full">
             <View
