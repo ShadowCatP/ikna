@@ -1,28 +1,51 @@
 import type { Card } from '@/types/card';
 import { impactAsync, ImpactFeedbackStyle } from 'expo-haptics';
+import { useEffect } from 'react';
 import { Dimensions, Pressable, Text, View } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Animated, {
   LinearTransition,
   useAnimatedStyle,
   useSharedValue,
+  withDelay,
+  withSequence,
   withTiming,
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import { Lucide } from '../icons';
 
 const SWIPE_THRESHOLD = 120;
+const SWIPE_HINT_DISTANCE = 64;
 const DISMISS_DISTANCE = Dimensions.get('window').width;
 
 type SwipeableCardProps = {
   card: Card;
   onDelete: () => void;
   onPress: () => void;
+  showSwipeHint?: boolean;
 };
 
-export function SwipeableCard({ card, onDelete, onPress }: SwipeableCardProps) {
+export function SwipeableCard({
+  card,
+  onDelete,
+  onPress,
+  showSwipeHint = false,
+}: SwipeableCardProps) {
   const translateX = useSharedValue(0);
+  const swipeHintTranslateX = useSharedValue(0);
   const hasVibrated = useSharedValue(false);
+
+  useEffect(() => {
+    if (!showSwipeHint) return;
+
+    swipeHintTranslateX.value = withDelay(
+      250,
+      withSequence(
+        withTiming(-SWIPE_HINT_DISTANCE, { duration: 250 }),
+        withDelay(350, withTiming(0, { duration: 250 }))
+      )
+    );
+  }, [showSwipeHint, swipeHintTranslateX]);
 
   const panGesture = usePanGesture({
     activeOffsetX: [-10, 10],
@@ -56,7 +79,7 @@ export function SwipeableCard({ card, onDelete, onPress }: SwipeableCardProps) {
   });
 
   const animatedStyle = useAnimatedStyle(() => ({
-    transform: [{ translateX: translateX.value }],
+    transform: [{ translateX: translateX.value + swipeHintTranslateX.value }],
   }));
 
   return (

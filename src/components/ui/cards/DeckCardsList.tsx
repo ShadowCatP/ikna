@@ -13,7 +13,7 @@ import type { Card } from '@/types/card';
 import type { Deck } from '@/types/deck';
 import { formatCardCount } from '@/utils/plural';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 import { ScreenError } from '../../screens/ScreenError';
 import { ScreenLoading } from '../../screens/ScreenLoading';
@@ -37,6 +37,10 @@ export function DeckCardsList({
   const pendingCards = usePendingDeletions<Card>(CARD_DELETION_KIND);
   const [searchQuery, setSearchQuery] = useState('');
   const [isSearchActive, setIsSearchActive] = useState(false);
+  const [swipeHint, setSwipeHint] = useState<{
+    deckId: string;
+    cardId: string;
+  } | null>(null);
 
   const pendingIds = new Set(pendingCards.map((e) => e.id));
   const normalizedQuery = searchQuery.trim().toLowerCase();
@@ -48,7 +52,31 @@ export function DeckCardsList({
       .toLowerCase()
       .includes(normalizedQuery);
   });
+  const firstVisibleCard = visibleCards[0];
   const cardCount = isCardsLoading ? deck.cardCount : visibleCards.length;
+
+  useEffect(() => {
+    if (
+      isCardsLoading ||
+      hasCardsError ||
+      !firstVisibleCard ||
+      swipeHint?.deckId === deck.id
+    ) {
+      return;
+    }
+
+    const timer = setTimeout(() => {
+      setSwipeHint({ deckId: deck.id, cardId: firstVisibleCard.id });
+    }, 0);
+
+    return () => clearTimeout(timer);
+  }, [
+    deck.id,
+    firstVisibleCard,
+    hasCardsError,
+    isCardsLoading,
+    swipeHint?.deckId,
+  ]);
 
   function handleAddCard() {
     router.push({
@@ -120,6 +148,9 @@ export function DeckCardsList({
             <SwipeableCard
               key={card.id}
               card={card}
+              showSwipeHint={
+                swipeHint?.deckId === deck.id && swipeHint.cardId === card.id
+              }
               onPress={() => handleEditCard(card.id, card.deckId)}
               onDelete={() => deleteCard(card)}
             />
