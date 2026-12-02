@@ -71,14 +71,16 @@ export default function RootLayout() {
 
   useEffect(() => {
     const userId = session?.user.id;
-    if (!userId || !isOnline) return;
+    if (!isReady || !userId || !isOnline) return;
+
+    void syncAll(userId).catch(() => undefined);
 
     const timer = setInterval(() => {
       void syncAll(userId).catch(() => undefined);
     }, AUTOMATIC_SYNC_INTERVAL_MS);
 
     return () => clearInterval(timer);
-  }, [session?.user.id, isOnline]);
+  }, [isReady, session?.user.id, isOnline]);
 
   if (!isReady) return null;
 

@@ -27,8 +27,6 @@ export async function syncAll(userId?: string) {
 
   isSyncing$.set(true);
   try {
-    await new Promise((resolve) => setTimeout(resolve, 5600));
-
     const observables = [decks$(), reviewCards$(), ...getLocalDeckCards$()];
 
     await Promise.all(observables.map((obs$) => syncState(obs$).sync()));

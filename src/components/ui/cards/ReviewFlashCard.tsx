@@ -11,7 +11,8 @@ import { scheduleOnRN } from 'react-native-worklets';
 
 const SWIPE_FLIP_THRESHOLD = 72;
 const SWIPE_RESET_DURATION_MS = 150;
-const CARD_FLIP_DURATION_MS = 320;
+const CARD_ENTER_DURATION_MS = 300;
+const CARD_FLIP_DURATION_MS = 300;
 const CARD_PERSPECTIVE = 1000;
 const SWIPE_TRANSLATION_FACTOR = 0.08;
 
@@ -27,8 +28,13 @@ export function ReviewFlashCard({
   onFlip,
 }: ReviewFlashCardProps) {
   const rotation = useSharedValue(isRevealed ? 180 : 0);
+  const opacity = useSharedValue(0);
   const swipeDistance = useSharedValue(0);
   const translateX = useSharedValue(0);
+
+  useEffect(() => {
+    opacity.value = withTiming(1, { duration: CARD_ENTER_DURATION_MS });
+  }, [opacity]);
 
   useEffect(() => {
     rotation.value = withTiming(isRevealed ? 180 : 0, {
@@ -52,6 +58,7 @@ export function ReviewFlashCard({
   });
 
   const dragStyle = useAnimatedStyle(() => ({
+    opacity: opacity.value,
     transform: [{ translateX: translateX.value }],
   }));
   const frontStyle = useAnimatedStyle(() => ({

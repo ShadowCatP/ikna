@@ -129,6 +129,7 @@ export default function ReviewScreen() {
         <View className="flex-1 justify-center py-7">
           {currentCard ? (
             <ReviewFlashCard
+              key={currentCard.id}
               card={currentCard}
               isRevealed={isRevealed}
               onFlip={() =>

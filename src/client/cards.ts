@@ -69,7 +69,7 @@ export function useDeckCards(deckId: string) {
   return {
     cards,
     isLoading: cardsSync
-      ? !cardsSync.isPersistLoaded && !cardsSync.isLoaded
+      ? !cardsSync.isPersistLoaded || !cardsSync.isLoaded
       : true,
     isError: Boolean(cardsSync?.error),
     error: cardsSync?.error,
